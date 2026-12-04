@@ -19,6 +19,7 @@ These guidelines govern the planned implementation. They should be reviewed alon
 - Type public Python interfaces and use Pydantic models at API boundaries. Validate all external input, including provider payloads.
 - Treat provider flight and accommodation data as mutable and potentially expired. Do not use current provider data as a substitute for a required saved/trip snapshot.
 - Use PostgreSQL `NUMERIC(18,2)` and decimal arithmetic for monetary values. Never use floating-point types or PostgreSQL `money`; always persist and validate the associated ISO currency code.
+- Reject monetary inputs with more than 18 total digits or more than two submitted fractional digits before persistence; never silently quantize or round them to fit the database scale.
 - Treat current provider offers as temporary. Their deletion must not remove retained authenticated search-result records or saved/trip snapshots.
 - Keep snapshots immutable and versioned. Do not overwrite an existing saved-offer snapshot when the same offer is saved again; duplicates are permitted as separate saved records.
 - Record authenticated history only for successful submitted flight/accommodation searches. Preserve relational links to the search and captured result records; do not use a polymorphic foreign-key pattern or persist guest history.
@@ -33,6 +34,8 @@ These guidelines govern the planned implementation. They should be reviewed alon
 - Test exact decimal monetary values and currency preservation, including nightly price and feeding cost, and verify no transport price is added to accommodation scope.
 - Test duplicate saves: each save creates a distinct saved record and immutable snapshot.
 - Test durable authenticated search history after linked current provider-offer rows are deleted; guests must not receive persistent history.
+- Test that authenticated search, captured result records, and History entry commit together and roll back together on failure; test self-contained historical payload rendering after offer deletion.
+- Test refresh-credential rotation, session revocation/expiry, and reuse detection, including revocation of the affected session after a superseded credential is presented.
 - Test travel-document authorization, same-owner optional trip association, and metadata/storage-reference handling without placing file bytes in the relational database.
 - Add regression coverage for each fixed defect and for cross-module behavior that relies on a public interface.
 

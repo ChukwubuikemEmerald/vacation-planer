@@ -53,6 +53,8 @@ The following interactions are established by the product context:
 
 For authenticated search history, the coordinator asks Flights or Accommodations to create the submitted search and its captured result records, then asks History to create an entry referencing that specific search. History must not query offer tables directly or use an unprotected polymorphic `(type, id)` reference.
 
+The authenticated-search coordinator uses one PostgreSQL transaction for the offer-module search/result writes and the History entry. It commits all of those records together or rolls them all back; provider network calls happen before that transaction and remain outside its rollback boundary.
+
 ## Boundary review checklist
 
 Before adding a dependency, verify that the consumer needs a public capability rather than a table, ORM model, or repository; that the owner exposes a minimal contract; and that failure, authorization, and transaction behavior are specified. New cross-module business rules should be recorded in the module documentation and tested at the interface boundary.
