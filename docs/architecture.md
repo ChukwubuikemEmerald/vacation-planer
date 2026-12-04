@@ -42,14 +42,16 @@ The frontend must not be the sole place where pricing, offer eligibility, permis
 
 The following interactions are established by the product context:
 
-- Auth establishes authenticated identity; Users owns the user profile associated with that identity.
-- Flights and Accommodations own provider-supplied offers, which may change or expire.
+- Auth establishes local email/password identity, email verification, and server-managed revocable sessions; Users owns the user profile associated with that identity. External identity providers are outside the MVP scope.
+- Flights and Accommodations own provider-supplied offers, which may change or expire and be deleted when no longer practically needed. They also own the submitted-search and result records used by History.
 - Saved may persist a user-owned snapshot of an offer so that the saved information remains available even if the provider data changes.
 - Trips must preserve selected offer information independently of later provider changes.
-- History records personal activity for authenticated users; exact event coverage remains to be defined.
-- Travel Documents owns document metadata and storage references. File contents live outside PostgreSQL.
+- History records authenticated users' successful submitted flight and accommodation searches, with explicit references to the owning search and its result records. Guests do not receive persistent history.
+- Travel Documents owns document metadata and storage references. File contents live outside PostgreSQL; documents are optional resources that can remain independent of a trip.
 
 **Technical proposal:** coordinate a cross-module use case through an application service that calls participating public interfaces in a clear order. For example, a save-offer use case obtains a read snapshot from Flights or Accommodations, then asks Saved to persist it. The coordinator must not bypass either module's ownership boundary.
+
+For authenticated search history, the coordinator asks Flights or Accommodations to create the submitted search and its captured result records, then asks History to create an entry referencing that specific search. History must not query offer tables directly or use an unprotected polymorphic `(type, id)` reference.
 
 ## Boundary review checklist
 
